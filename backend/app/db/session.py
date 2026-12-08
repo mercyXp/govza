@@ -2,6 +2,7 @@
 
 from collections.abc import Generator
 from sqlalchemy import create_engine, event
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
@@ -14,6 +15,11 @@ class Base(DeclarativeBase):
 def _build_engine():
     settings = get_settings()
     url = settings.database_url
+    if settings.app_env == "production" and url.startswith("sqlite"):
+        raise ValueError(
+            "DATABASE_URL is missing or empty in production. Set DATABASE_URL to your Supabase PostgreSQL connection string."
+        )
+
     connect_args = {}
     engine_kwargs: dict = {
         "pool_pre_ping": True,
@@ -25,7 +31,13 @@ def _build_engine():
         engine_kwargs["pool_size"] = 5
         engine_kwargs["max_overflow"] = 10
 
-    engine = create_engine(url, connect_args=connect_args, **engine_kwargs)
+    try:
+        engine = create_engine(url, connect_args=connect_args, **engine_kwargs)
+    except ArgumentError as exc:
+        raise ValueError(
+            "Invalid DATABASE_URL format. Expected postgresql+psycopg://user:password@host:port/dbname?sslmode=require. "
+            "If your database password contains special characters (@, #, :, /), URL-encode them (e.g. %40 for @)."
+        ) from exc
 
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")

@@ -1,8 +1,8 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
-from typing import List
-from pydantic import Field
+from typing import Any, List
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -37,6 +37,20 @@ class Settings(BaseSettings):
     # Database
     database_url: str = "sqlite:///./govza_local.db"
     enable_pgvector: bool = False
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, value: Any) -> str:
+        if value is None:
+            return "sqlite:///./govza_local.db"
+        cleaned = str(value).strip().strip('"').strip("'").strip()
+        if not cleaned:
+            return "sqlite:///./govza_local.db"
+        if cleaned.startswith("postgres://"):
+            cleaned = "postgresql+psycopg://" + cleaned[len("postgres://"):]
+        elif cleaned.startswith("postgresql://"):
+            cleaned = "postgresql+psycopg://" + cleaned[len("postgresql://"):]
+        return cleaned
 
     # Initial Admin Bootstrap
     admin_email: str = "admin@govza.example"
