@@ -142,3 +142,36 @@ async def test_tools_fees_checklist_sms_consent_and_cases(test_db):
         hits = await retrieve_knowledge(db, "incorporate a limited company", verified_only=True)
         assert len(hits) >= 1
         assert all(h.verification_status == "verified" for h in hits)
+
+
+def test_outbound_demo_call_trigger_and_multi_llm_providers(client):
+    from app.integrations.llm.provider import LLMProvider
+
+    # Consent enforcement
+    no_consent = client.post(
+        "/api/v1/public/call-me",
+        json={"phone_number": "0977123456", "consent_granted": False},
+    )
+    assert no_consent.status_code == 400
+
+    # Invalid phone rejection
+    bad_phone = client.post(
+        "/api/v1/public/call-me",
+        json={"phone_number": "invalid-number", "consent_granted": True},
+    )
+    assert bad_phone.status_code == 400
+
+    # Valid phone & consent when Twilio is unconfigured returns honest unconfigured response
+    unconf = client.post(
+        "/api/v1/public/call-me",
+        json={"phone_number": "0977123456", "consent_granted": True},
+    )
+    assert unconf.status_code == 200
+    assert unconf.json()["initiated"] is False
+    assert unconf.json()["status"] == "unconfigured"
+
+    # Multi-provider configuration check (OpenAI, Gemini, Anthropic)
+    for prov in ("openai", "gemini", "anthropic"):
+        llm = LLMProvider(provider=prov)
+        assert llm.is_configured is False
+

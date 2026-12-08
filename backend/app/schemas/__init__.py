@@ -222,3 +222,9 @@ class AgentSettingsUpdate(BaseModel):
     escalation_enabled: Optional[bool] = None
     sms_require_consent: Optional[bool] = None
     custom_instructions: Optional[str] = None
+
+
+class OutboundCallRequest(BaseModel):
+    phone_number: str = Field(min_length=7, max_length=32)
+    consent_granted: bool = False
+

@@ -71,6 +71,8 @@ export default function AgentSettingsPage() {
             <label className="block text-xs font-semibold uppercase text-slate-600">AI Provider</label>
             <select {...register("ai_provider")} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
               <option value="openai">OpenAI</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="anthropic">Anthropic Claude</option>
               <option value="openai_compatible">OpenAI-Compatible</option>
             </select>
           </div>

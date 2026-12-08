@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     # AI Provider
     ai_provider: str = "openai"
     openai_api_key: str = ""
+    gemini_api_key: str = ""
+    anthropic_api_key: str = ""
     ai_model: str = "gpt-4o-mini"
     ai_embedding_model: str = "text-embedding-3-small"
     ai_base_url: str = ""
@@ -106,9 +108,13 @@ class Settings(BaseSettings):
     def ai_configured(self) -> bool:
         if self.ai_provider == "openai":
             return bool(self.openai_api_key)
+        if self.ai_provider == "gemini":
+            return bool(self.gemini_api_key)
+        if self.ai_provider == "anthropic":
+            return bool(self.anthropic_api_key)
         if self.ai_provider == "openai_compatible":
             return bool(self.ai_base_url)
-        return bool(self.openai_api_key)
+        return bool(self.openai_api_key or self.gemini_api_key or self.anthropic_api_key)
 
 
 @lru_cache

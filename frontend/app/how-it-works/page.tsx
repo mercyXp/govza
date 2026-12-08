@@ -1,10 +1,42 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, MessageSquare, PhoneCall, Smartphone } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { apiFetch } from "@/lib/api";
 
 export default function HowItWorksPage() {
+  const [phone, setPhone] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [resultMsg, setResultMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function handleCallMe(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setResultMsg(null);
+    try {
+      const res = await apiFetch<{
+        initiated: boolean;
+        status: string;
+        message: string;
+      }>("/api/v1/public/call-me", {
+        method: "POST",
+        body: JSON.stringify({ phone_number: phone, consent_granted: consent }),
+      });
+      setResultMsg({ ok: res.initiated, text: res.message });
+    } catch (err) {
+      setResultMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : "Could not trigger call",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
@@ -17,12 +49,69 @@ export default function HowItWorksPage() {
           guides callers from confusion to an actionable SMS checklist in minutes.
         </p>
 
+        {/* Hosted Outbound Call Trigger for Judges & Callers */}
+        <section className="mt-8 rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-md">
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                Judge &amp; Live Demo Access
+              </span>
+              <h2 className="mt-3 text-xl font-bold text-slate-900">
+                Have GovZa Call Your Phone
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Enter your phone number (e.g. +260977123456 or +14155551234) and consent to receive
+                a live Twilio Conversation Relay call from GovZa.
+              </p>
+            </div>
+
+            <form onSubmit={handleCallMe} className="w-full max-w-md space-y-3">
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+260977123456 or +1..."
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+              />
+              <label className="flex items-start gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  className="mt-0.5"
+                />
+                I consent to receive a one-time automated voice demonstration call from GovZa Voice.
+              </label>
+              <button
+                type="submit"
+                disabled={busy || !consent}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <PhoneCall className="h-4 w-4" />
+                {busy ? "Triggering Call..." : "Call My Phone Now"}
+              </button>
+              {resultMsg && (
+                <div
+                  className={`rounded-xl border p-3 text-xs ${
+                    resultMsg.ok
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-amber-200 bg-amber-50 text-amber-900"
+                  }`}
+                >
+                  {resultMsg.text}
+                </div>
+              )}
+            </form>
+          </div>
+        </section>
+
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           {[
             {
               icon: PhoneCall,
               title: "1. Call GovZa",
-              body: "Dial the GovZa Twilio number. GovZa answers with a warm greeting and listens naturally—even if you interrupt mid-sentence to ask a question.",
+              body: "Dial the GovZa Twilio number (or trigger an outbound call above). GovZa answers with a warm greeting and listens naturally—even if you interrupt mid-sentence.",
             },
             {
               icon: MessageSquare,
@@ -37,7 +126,7 @@ export default function HowItWorksPage() {
             {
               icon: Smartphone,
               title: "4. Receive your next steps by SMS",
-              body: "After asking your consent and confirming your +260 phone number, GovZa texts your personalized checklist and official PACRA/ZRA links.",
+              body: "After asking your consent and confirming your phone number, GovZa texts your personalized checklist and official PACRA/ZRA links.",
             },
           ].map((step) => (
             <div key={step.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

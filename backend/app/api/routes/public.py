@@ -1,14 +1,18 @@
 """Public endpoints for the GovZa Voice website (no secrets or PII exposed)."""
 
+import logging
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
+from app.core.security import mask_phone_number, normalize_phone_number
 from app.db.session import get_db
-from app.models import GovernmentService, Institution
+from app.models import Call, CallerProfile, Conversation, GovernmentService, Institution
+from app.schemas import OutboundCallRequest
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/public", tags=["public"])
 
 
@@ -190,3 +194,103 @@ async def get_public_service(slug: str, db: Session = Depends(get_db)):
             for f in svc.fees
         ],
     }
+
+
+@router.post("/call-me")
+async def trigger_outbound_demo_call(
+    payload: OutboundCallRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """
+    Hosted outbound call trigger for judges and callers.
+    Validates consent and phone number, then initiates a real Twilio Voice call connected
+    to Conversation Relay when Twilio credentials and public webhook base URL are configured.
+    """
+    if not payload.consent_granted:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit consent is required before GovZa can place an outbound call.",
+        )
+
+    normalized = normalize_phone_number(payload.phone_number, default_region="ZM")
+    if not normalized:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid phone number. Please enter a valid E.164 or Zambian (+260) phone number.",
+        )
+
+    settings = get_settings()
+    if not settings.twilio_voice_configured:
+        return {
+            "initiated": False,
+            "status": "unconfigured",
+            "message": (
+                "Twilio Voice credentials are not configured yet in this environment. "
+                "Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, and "
+                "TWILIO_WEBHOOK_BASE_URL to enable live outbound calls."
+            ),
+        }
+
+    webhook_base = (settings.twilio_webhook_base_url or str(request.base_url)).rstrip("/")
+    incoming_url = f"{webhook_base}/api/v1/twilio/voice/incoming"
+    status_url = f"{webhook_base}/api/v1/twilio/voice/status"
+
+    try:
+        from twilio.rest import Client
+
+        client = Client(settings.twilio_account_sid, settings.twilio_auth_token)
+        tw_call = client.calls.create(
+            to=normalized,
+            from_=settings.twilio_phone_number,
+            url=incoming_url,
+            method="POST",
+            status_callback=status_url,
+            status_callback_event=["initiated", "ringing", "answered", "completed"],
+            status_callback_method="POST",
+        )
+
+        masked = mask_phone_number(normalized)
+        caller = db.scalar(select(CallerProfile).where(CallerProfile.phone_e164 == normalized))
+        if not caller:
+            caller = CallerProfile(phone_e164=normalized, masked_phone=masked)
+            db.add(caller)
+            db.flush()
+
+        conv = Conversation(
+            caller_id=caller.id,
+            channel="twilio_voice",
+            status="active",
+            state_json={"caller_phone": normalized, "direction": "outbound"},
+        )
+        db.add(conv)
+        db.flush()
+
+        db.add(
+            Call(
+                conversation_id=conv.id,
+                twilio_call_sid=tw_call.sid,
+                from_number_masked=masked,
+                to_number=settings.twilio_phone_number,
+                direction="outbound",
+                is_simulated=False,
+                status="initiated",
+                current_agent_state="dialing",
+            )
+        )
+        db.commit()
+
+        return {
+            "initiated": True,
+            "status": tw_call.status or "queued",
+            "call_sid": tw_call.sid,
+            "recipient_masked": masked,
+            "message": "GovZa is calling your phone now. Please answer to speak with the agent.",
+        }
+    except Exception as exc:
+        logger.exception("Outbound Twilio call trigger failed: %s", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to initiate outbound Twilio call. Check Twilio configuration and geo-permissions.",
+        )
+
