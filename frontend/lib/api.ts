@@ -53,10 +53,19 @@ export async function apiFetch<T>(
     }
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers,
-  });
+  const controller = !rest.signal && typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      headers,
+      signal: rest.signal || controller?.signal,
+    });
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 
   if (res.status === 401 && auth && typeof window !== "undefined") {
     const refresh = localStorage.getItem(REFRESH_STORAGE_KEY);

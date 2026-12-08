@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
   AudioLines,
@@ -18,6 +19,7 @@ const STEPS = [
     description: "Dial the GovZa Voice number from your phone.",
     duration: 0.5,
     iconType: "phone" as const,
+    accent: "emerald",
   },
   {
     number: "02",
@@ -25,6 +27,7 @@ const STEPS = [
     description: "Ask your question or request the service.",
     duration: 0.65,
     iconType: "wave" as const,
+    accent: "teal",
   },
   {
     number: "03",
@@ -32,6 +35,7 @@ const STEPS = [
     description: "Receive accurate guidance or assistance.",
     duration: 0.8,
     iconType: "headset" as const,
+    accent: "orange",
   },
   {
     number: "04",
@@ -39,40 +43,50 @@ const STEPS = [
     description: "Follow the next steps to complete your request.",
     duration: 0.95,
     iconType: "check" as const,
+    accent: "emerald",
   },
 ];
 
 function StepGlowingIcon({
   iconType,
+  accent,
   shouldReduceMotion,
 }: {
   iconType: "phone" | "wave" | "headset" | "check";
+  accent: string;
   shouldReduceMotion: boolean | null;
 }) {
+  const isOrange = accent === "orange";
+  const ringCls = isOrange
+    ? "border-orange-400/45 from-orange-400/20 to-navy-950/90 text-orange-300 shadow-[0_0_22px_rgba(249,115,22,0.3)]"
+    : "border-emerald-400/40 from-emerald-400/25 to-emerald-950/80 text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.35)]";
+  const discCls = isOrange
+    ? "border-orange-400/40 bg-orange-500/20"
+    : "border-emerald-400/40 bg-emerald-500/20";
+  const iconColor = isOrange ? "text-orange-300" : "text-emerald-300";
+
   return (
     <motion.div
       initial={shouldReduceMotion ? false : { scale: 0.9, opacity: 0.7 }}
       whileInView={{ scale: 1, opacity: 1 }}
       whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }}
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: "some" }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className="relative flex h-24 w-full flex-col items-center justify-center"
+      className="relative flex h-24 w-full flex-col items-center justify-center will-change-transform"
     >
-      {/* Illuminated emerald disc glow underneath icon */}
+      {/* Lightweight radial disc glow (no costly filter blur) */}
       <div
-        className="absolute bottom-1 h-5 w-24 rounded-full bg-emerald-400/25 blur-md"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute bottom-2 h-2.5 w-20 rounded-full border border-emerald-400/40 bg-emerald-500/20"
+        className={`absolute bottom-2 h-3 w-20 rounded-full border ${discCls}`}
         aria-hidden="true"
       />
 
-      <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/40 bg-gradient-to-b from-emerald-400/25 to-emerald-950/80 text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.35)]">
-        {iconType === "phone" && <Smartphone className="h-7 w-7 text-emerald-300" />}
-        {iconType === "wave" && <AudioLines className="h-7 w-7 text-emerald-300" />}
-        {iconType === "headset" && <Headphones className="h-7 w-7 text-emerald-300" />}
-        {iconType === "check" && <CheckCircle2 className="h-7 w-7 text-emerald-300" />}
+      <div
+        className={`relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border bg-gradient-to-b ${ringCls}`}
+      >
+        {iconType === "phone" && <Smartphone className={`h-7 w-7 ${iconColor}`} />}
+        {iconType === "wave" && <AudioLines className={`h-7 w-7 ${iconColor}`} />}
+        {iconType === "headset" && <Headphones className={`h-7 w-7 ${iconColor}`} />}
+        {iconType === "check" && <CheckCircle2 className={`h-7 w-7 ${iconColor}`} />}
       </div>
     </motion.div>
   );
@@ -92,25 +106,21 @@ export function HowItWorksSection() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <section className="relative overflow-hidden bg-[#030b09] py-20 text-white">
-        {/* Subtle ambient emerald radial background */}
-        <div
-          className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[46rem] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-emerald-500/10 to-transparent"
-          aria-hidden="true"
-        />
-
+      <section
+        className="relative overflow-hidden bg-[#030b09] py-20 text-white"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 60% 40% at 50% 0%, rgba(16,185,129,0.14), transparent 70%), radial-gradient(ellipse 50% 30% at 85% 95%, rgba(249,115,22,0.08), transparent 70%)",
+        }}
+      >
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Heading (700ms fade in + move up) */}
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: "some" }}
             transition={{ duration: 0.7, ease: "easeOut" }}
-            className="mx-auto max-w-2xl text-center"
+            className="mx-auto max-w-2xl text-center will-change-transform"
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-[#061813] px-3.5 py-1 text-xs font-semibold text-emerald-300">
               <AudioLines className="h-3.5 w-3.5 text-emerald-400" />
@@ -122,7 +132,7 @@ export function HowItWorksSection() {
             <p className="mt-3 text-sm text-slate-300 sm:text-base">
               Get government services in just a few simple steps.
             </p>
-            <div className="mx-auto mt-4 h-0.5 w-16 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.8)]" />
+            <div className="mx-auto mt-4 h-0.5 w-16 rounded-full bg-gradient-to-r from-emerald-400 via-emerald-300 to-orange-400" />
           </motion.div>
 
           {/* 4 Visually Connected Steps */}
@@ -130,17 +140,17 @@ export function HowItWorksSection() {
             variants={containerVariants}
             initial={shouldReduceMotion ? false : "hidden"}
             whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: "some" }}
             className="relative mt-14"
           >
             {/* Mobile vertical timeline line */}
             <motion.div
               initial={shouldReduceMotion ? false : { scaleY: 0 }}
               whileInView={{ scaleY: 1 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 1.2, ease: "easeOut" }}
               style={{ transformOrigin: "top" }}
-              className="absolute bottom-8 left-6 top-8 w-0.5 bg-gradient-to-b from-emerald-400 via-emerald-500/50 to-emerald-400/20 lg:hidden"
+              className="absolute bottom-8 left-6 top-8 w-0.5 bg-gradient-to-b from-emerald-400 via-orange-400/60 to-emerald-400/20 lg:hidden"
               aria-hidden="true"
             />
 
@@ -164,12 +174,12 @@ export function HowItWorksSection() {
                       <motion.div
                         initial={shouldReduceMotion ? false : { scaleX: 0 }}
                         whileInView={{ scaleX: 1 }}
-                        viewport={{ once: true, amount: 0.2 }}
+                        viewport={{ once: true, amount: "some" }}
                         transition={{ duration: 1.2, ease: "easeOut", delay: 0.15 * idx }}
                         style={{ transformOrigin: "left" }}
                         className="absolute inset-x-0 h-[1.5px] bg-gradient-to-r from-emerald-500/60 to-emerald-400"
                       />
-                      <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/50 bg-[#051611] text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.35)]">
+                      <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/50 bg-[#051611] text-emerald-300">
                         <ChevronRight className="h-4 w-4" />
                       </span>
                     </div>
@@ -180,16 +190,26 @@ export function HowItWorksSection() {
                     initial={shouldReduceMotion ? false : { opacity: 0, y: 26 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     whileHover={shouldReduceMotion ? undefined : { y: -6 }}
-                    viewport={{ once: true, amount: 0.2 }}
+                    viewport={{ once: true, amount: "some" }}
                     transition={{
                       duration: step.duration,
                       ease: "easeOut",
                       delay: shouldReduceMotion ? 0 : idx * 0.15,
                     }}
-                    className="group relative flex h-full flex-col items-center rounded-2xl border border-emerald-500/25 bg-gradient-to-b from-[#071a14]/90 to-[#040e0b]/95 p-6 text-center shadow-lg transition-colors hover:border-emerald-400/75 hover:shadow-[0_10px_35px_-10px_rgba(16,185,129,0.35)]"
+                    className={`group relative flex h-full flex-col items-center rounded-2xl border bg-gradient-to-b from-[#071a14] to-[#040e0b] p-6 text-center shadow-lg transition-colors will-change-transform ${
+                      step.accent === "orange"
+                        ? "border-orange-500/30 hover:border-orange-400/75"
+                        : "border-emerald-500/25 hover:border-emerald-400/75"
+                    }`}
                   >
                     {/* Step Badge */}
-                    <span className="self-start rounded-full border border-emerald-500/40 bg-[#051611] px-2.5 py-0.5 text-xs font-bold text-emerald-300">
+                    <span
+                      className={`self-start rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                        step.accent === "orange"
+                          ? "border-orange-400/45 bg-orange-500/10 text-orange-300"
+                          : "border-emerald-500/40 bg-[#051611] text-emerald-300"
+                      }`}
+                    >
                       {step.number}
                     </span>
 
@@ -197,6 +217,7 @@ export function HowItWorksSection() {
                     <div className="my-3 w-full">
                       <StepGlowingIcon
                         iconType={step.iconType}
+                        accent={step.accent}
                         shouldReduceMotion={shouldReduceMotion}
                       />
                     </div>
@@ -211,17 +232,17 @@ export function HowItWorksSection() {
             </div>
           </motion.div>
 
-          {/* Bottom scroll cue */}
+          {/* Bottom scroll cue -> How It Works page */}
           <div className="mt-12 flex flex-col items-center justify-center gap-2">
-            <a
-              href="#supported-services"
+            <Link
+              href="/how-it-works"
               className="group flex flex-col items-center gap-2 text-xs font-medium text-slate-400 transition hover:text-emerald-300"
             >
               <span className="flex h-8 w-5 items-center justify-center rounded-full border border-emerald-500/40 bg-[#061813] text-emerald-400 group-hover:border-emerald-400">
                 <ChevronDown className="h-3.5 w-3.5" />
               </span>
               <span>Scroll to learn more</span>
-            </a>
+            </Link>
           </div>
         </div>
       </section>

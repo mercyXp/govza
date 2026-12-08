@@ -52,7 +52,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-emerald-500/15 bg-[#040c0a]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-emerald-500/15 bg-[#040c0a]/95">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5">
           <GovZaLogoMark className="h-9 w-9 shrink-0" />

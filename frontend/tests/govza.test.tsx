@@ -50,6 +50,10 @@ describe("GovZa Voice Frontend", () => {
       expect(screen.getByRole("heading", { name: /Speak Naturally/i })).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: /Get Instant Help/i })).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: /Access Services/i })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Scroll to learn more/i })).toHaveAttribute(
+        "href",
+        "/how-it-works"
+      );
     });
     expect(screen.queryByText(/Smarter, Connected Zambia/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Sign In$/i })).not.toBeInTheDocument();
