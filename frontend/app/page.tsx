@@ -6,19 +6,27 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  ChevronRight,
+  Clock,
   FileText,
   Landmark,
+  MapPin,
   MessageSquareText,
+  Mic,
   PhoneCall,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  Users,
+  Zap,
 } from "lucide-react";
 import { Footer } from "@/components/Footer";
-import { Navbar } from "@/components/Navbar";
+import { HowItWorksSection } from "@/components/HowItWorksSection";
+import { GovZaLogoMark, Navbar } from "@/components/Navbar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch } from "@/lib/api";
 import type { Institution, PublicServiceSummary, PublicStatus } from "@/types";
+
+const WAVEFORM_HEIGHTS = [14, 24, 38, 22, 46, 30, 52, 34, 48, 26, 40, 20, 32, 16];
 
 export default function HomePage() {
   const [status, setStatus] = useState<PublicStatus | null>(null);
@@ -47,156 +55,181 @@ export default function HomePage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-navy-950 text-white">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-24">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Real-Time Voice AI for Zambia (PACRA &amp; ZRA)
-            </div>
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Government services.{" "}
-              <span className="text-emerald-400">Just a phone call away.</span>
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-300">
-              Understand government requirements, find the right steps and get help navigating
-              essential Zambian services through a simple voice conversation.
-            </p>
+      <section className="relative overflow-hidden bg-[#040c0a] text-white">
+        {/* Background illustration + radial glow */}
+        <div
+          className="pointer-events-none absolute inset-0 bg-cover bg-bottom bg-no-repeat opacity-55"
+          style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#040c0a]/95 via-[#040c0a]/75 to-[#041812]/55"
+          aria-hidden="true"
+        />
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              {status?.voice_line_configured && status.phone_number ? (
-                <a
-                  href={`tel:${status.phone_number}`}
-                  className="inline-flex items-center gap-2.5 rounded-xl bg-emerald-500 px-6 py-3.5 text-base font-semibold text-navy-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400"
-                >
-                  <PhoneCall className="h-5 w-5" />
-                  Call GovZa ({status.phone_number})
-                </a>
-              ) : (
-                <Link
-                  href="/how-it-works"
-                  className="inline-flex items-center gap-2.5 rounded-xl bg-emerald-500 px-6 py-3.5 text-base font-semibold text-navy-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400"
-                >
-                  <PhoneCall className="h-5 w-5" />
-                  Call GovZa
-                </Link>
-              )}
-
-              <Link
-                href="/services"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-navy-900 px-6 py-3.5 text-base font-semibold text-white transition hover:border-slate-500 hover:bg-navy-800"
-              >
-                Explore services
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            {status && !status.voice_line_configured && (
-              <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs text-orange-200">
-                <ShieldAlert className="h-4 w-4 text-orange-400" />
-                Live PSTN phone number awaiting Twilio credentials; local simulator is available in the Admin Dashboard.
+        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-14 sm:px-6 lg:px-8 lg:pb-14 lg:pt-20">
+          <div className="grid items-center gap-12 lg:grid-cols-12">
+            {/* Left Copy & CTAs */}
+            <div className="lg:col-span-6">
+              <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
+                Government &amp; Public Services{" "}
+                <span className="block text-emerald-400">Just a phone call away</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                Understand government requirements, find the right steps and get help navigating
+                essential Zambian services through a simple voice conversation.
               </p>
-            )}
-          </div>
 
-          {/* Sample Call Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-800 bg-navy-900/90 p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                  <span className="text-sm font-semibold text-white">Live Call Journey</span>
-                </div>
-                <span className="rounded bg-navy-800 px-2 py-0.5 text-xs text-slate-300">
-                  Twilio ConversationRelay
-                </span>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                {status?.voice_line_configured && status.phone_number ? (
+                  <a
+                    href={`tel:${status.phone_number}`}
+                    className="inline-flex items-center gap-2.5 rounded-full bg-emerald-500 px-7 py-3.5 text-sm font-bold text-[#04100d] shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 sm:text-base"
+                  >
+                    <PhoneCall className="h-4 w-4" />
+                    Call Now
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                ) : (
+                  <Link
+                    href="/how-it-works"
+                    className="inline-flex items-center gap-2.5 rounded-full bg-emerald-500 px-7 py-3.5 text-sm font-bold text-[#04100d] shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 sm:text-base"
+                  >
+                    <PhoneCall className="h-4 w-4" />
+                    Call Now
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
+
+                <Link
+                  href="/services"
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-[#071813]/85 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition hover:border-emerald-400 hover:bg-[#0b241c] sm:text-base"
+                >
+                  Explore Services
+                  <ChevronRight className="h-4 w-4 text-emerald-400" />
+                </Link>
               </div>
-              <div className="mt-4 space-y-3 text-sm">
-                <div className="rounded-xl bg-navy-800/80 p-3 text-slate-200">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-orange-400">
-                    Caller
-                  </span>
-                  <p className="mt-1">
-                    &ldquo;Hello, I want to register a business in Zambia, but I don&apos;t know where to start.&rdquo;
-                  </p>
-                </div>
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-slate-100">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
+
+              {status && !status.voice_line_configured && (
+                <p className="mt-5 inline-flex items-center gap-2 rounded-xl border border-orange-500/30 bg-orange-500/10 px-3.5 py-2 text-xs text-orange-200 backdrop-blur">
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-orange-400" />
+                  Live PSTN phone number awaiting Twilio credentials; test via simulator in the Admin Dashboard.
+                </p>
+              )}
+            </div>
+
+            {/* Right Phone Mockup + Floating Action Cards */}
+            <div className="relative flex flex-col items-center justify-center gap-6 sm:flex-row lg:col-span-6 lg:justify-end">
+              {/* Tilted Smartphone Frame */}
+              <div className="relative w-64 rounded-[2.4rem] border-[3px] border-slate-700/80 bg-gradient-to-b from-[#071b15] via-[#04110d] to-[#020806] p-4 shadow-[0_25px_70px_-15px_rgba(16,185,129,0.3)] sm:w-72 lg:-rotate-3">
+                {/* Notch */}
+                <div className="mx-auto mb-5 h-5 w-24 rounded-full bg-black/90" />
+
+                <div className="flex flex-col items-center px-2 py-4 text-center">
+                  <GovZaLogoMark className="h-14 w-14" />
+                  <div className="mt-4 text-xl font-bold tracking-tight text-white">
                     GovZa Voice
-                  </span>
-                  <p className="mt-1">
-                    &ldquo;I can help with PACRA registration. First, are you registering a Business Name
-                    or incorporating a Private Limited Company?&rdquo;
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    Connecting you to Government Services...
                   </p>
-                </div>
-                <div className="flex flex-wrap gap-2 pt-1 text-xs text-slate-300">
-                  <span className="rounded-md bg-navy-800 px-2.5 py-1">1. Clarifies eligibility</span>
-                  <span className="rounded-md bg-navy-800 px-2.5 py-1">2. Verified fees</span>
-                  <span className="rounded-md bg-navy-800 px-2.5 py-1">3. SMS checklist</span>
+
+                  {/* Voice Waveform */}
+                  <div className="my-6 flex h-14 items-center justify-center gap-1.5" aria-hidden="true">
+                    {WAVEFORM_HEIGHTS.map((h, i) => (
+                      <span
+                        key={i}
+                        className="w-1 rounded-full bg-gradient-to-t from-emerald-600 to-emerald-300"
+                        style={{ height: `${h}px` }}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Mic Button */}
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-emerald-400 bg-emerald-500/15 shadow-[0_0_25px_rgba(16,185,129,0.45)]">
+                    <Mic className="h-6 w-6 text-emerald-300" />
+                  </div>
+                  <span className="mt-3 text-xs font-medium text-emerald-300/90">
+                    Speak naturally...
+                  </span>
                 </div>
               </div>
+
+              {/* Floating Feature Cards */}
+              <div className="flex w-full max-w-xs flex-col gap-3.5 sm:w-56">
+                {[
+                  {
+                    icon: Landmark,
+                    title: "Access Government Services",
+                  },
+                  {
+                    icon: MessageSquareText,
+                    title: "Make Enquiries Instantly",
+                  },
+                  {
+                    icon: Zap,
+                    title: "Get Help Anytime",
+                  },
+                ].map((card) => (
+                  <div
+                    key={card.title}
+                    className="flex items-center gap-3.5 rounded-2xl border border-emerald-500/25 bg-[#061813]/85 px-4 py-3.5 shadow-lg backdrop-blur-md transition hover:border-emerald-400/60"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+                      <card.icon className="h-5 w-5" />
+                    </span>
+                    <span className="text-sm font-semibold leading-snug text-white">
+                      {card.title}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
+          </div>
+
+          {/* Bottom Hero Trust Strip */}
+          <div className="mt-12 grid gap-4 rounded-2xl border border-emerald-500/20 bg-[#051410]/85 p-5 backdrop-blur-md sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: ShieldCheck,
+                title: "Secure & Reliable",
+                desc: "Your data is safe with us.",
+              },
+              {
+                icon: Clock,
+                title: "Fast Access",
+                desc: "Get help in seconds.",
+              },
+              {
+                icon: Users,
+                title: "Citizen Focused",
+                desc: "Services built for you.",
+              },
+              {
+                icon: MapPin,
+                title: "A Digital Zambia",
+                desc: "Building a smarter tomorrow.",
+              },
+            ].map((item) => (
+              <div key={item.title} className="flex items-center gap-3.5 px-2 py-1">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/35 bg-emerald-500/10 text-emerald-400">
+                  <item.icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="text-sm font-bold text-white">{item.title}</div>
+                  <div className="text-xs text-slate-400">{item.desc}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            How GovZa Voice works
-          </h2>
-          <p className="mt-2 text-slate-600">
-            Designed for action—not generic Q&amp;A. Every call helps you finish real preparation steps.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              step: "01",
-              title: "Call GovZa",
-              desc: "Dial the GovZa phone line from any mobile or landline—no browser forms required.",
-              icon: PhoneCall,
-            },
-            {
-              step: "02",
-              title: "Explain what you need",
-              desc: "Speak naturally in plain English—ask about companies, business names, or TPINs.",
-              icon: MessageSquareText,
-            },
-            {
-              step: "03",
-              title: "Get verified guidance",
-              desc: "GovZa checks verified PACRA and ZRA records and explains steps without invented fees.",
-              icon: FileText,
-            },
-            {
-              step: "04",
-              title: "Receive SMS checklist",
-              desc: "With your permission, GovZa texts your personalized checklist and official links.",
-              icon: CheckCircle2,
-            },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold tracking-wider text-orange-600">
-                  STEP {item.step}
-                </span>
-                <item.icon className="h-5 w-5 text-emerald-600" />
-              </div>
-              <h3 className="mt-4 text-lg font-semibold text-slate-900">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* How It Works (Connected Animated Flow) */}
+      <HowItWorksSection />
 
       {/* Supported Institutions & Available Services */}
-      <section className="border-y border-slate-200 bg-white py-16">
+      <section id="supported-services" className="border-y border-slate-200 bg-white py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>

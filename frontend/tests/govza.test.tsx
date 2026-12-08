@@ -7,6 +7,7 @@ import AdminServicesPage from "@/app/admin/services/page";
 import KnowledgeBasePage from "@/app/admin/knowledge/page";
 import CallHistoryPage from "@/app/admin/calls/page";
 import SupportCasesPage from "@/app/admin/cases/page";
+import HomePage from "@/app/page";
 import ServicesPage from "@/app/services/page";
 import { AuthProvider } from "@/lib/auth";
 
@@ -18,6 +19,40 @@ describe("GovZa Voice Frontend", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
+  });
+
+  it("renders redesigned landing header and hero without sign-in button or smarter-zambia banner", async () => {
+    vi.spyOn(global, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/v1/public/status")) {
+        return {
+          ok: true,
+          json: async () => ({
+            app_name: "GovZa Voice",
+            voice_line_configured: false,
+            phone_number: null,
+            supported_languages: ["English"],
+            planned_languages: ["Bemba"],
+            disclaimer: "Independent guidance.",
+          }),
+        } as Response;
+      }
+      return { ok: true, json: async () => [] } as Response;
+    });
+
+    renderWithAuth(<HomePage />);
+    await waitFor(() => {
+      expect(screen.getByText(/Government & Public Services/i)).toBeInTheDocument();
+      expect(screen.getByText(/Just a phone call away/i)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Call Now/i })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Explore Services/i })).toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: /Admin Dashboard/i }).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Speak Naturally/i)).toBeInTheDocument();
+      expect(screen.getByText(/Get Instant Help/i)).toBeInTheDocument();
+      expect(screen.getByText(/Access Services/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Smarter, Connected Zambia/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Sign In$/i })).not.toBeInTheDocument();
   });
 
   it("renders public services directory and handles empty state", async () => {
