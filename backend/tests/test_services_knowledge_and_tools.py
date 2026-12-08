@@ -144,24 +144,15 @@ async def test_tools_fees_checklist_sms_consent_and_cases(test_db):
         assert all(h.verification_status == "verified" for h in hits)
 
 
-def test_outbound_demo_call_trigger_and_multi_llm_providers(client):
+def test_outbound_demo_call_trigger_and_multi_llm_providers(client, test_db):
+    from datetime import datetime, timezone
+    from app.core.rate_limit import limiter
     from app.integrations.llm.provider import LLMProvider
+    from app.models import Call, Conversation
 
-    # Consent enforcement
-    no_consent = client.post(
-        "/api/v1/public/call-me",
-        json={"phone_number": "0977123456", "consent_granted": False},
-    )
-    assert no_consent.status_code == 400
+    limiter._storage.reset()
 
-    # Invalid phone rejection
-    bad_phone = client.post(
-        "/api/v1/public/call-me",
-        json={"phone_number": "invalid-number", "consent_granted": True},
-    )
-    assert bad_phone.status_code == 400
-
-    # Valid phone & consent when Twilio is unconfigured returns honest unconfigured response
+    # 1. Valid phone & consent when Twilio is unconfigured returns honest unconfigured + 300s cap
     unconf = client.post(
         "/api/v1/public/call-me",
         json={"phone_number": "0977123456", "consent_granted": True},
@@ -169,6 +160,52 @@ def test_outbound_demo_call_trigger_and_multi_llm_providers(client):
     assert unconf.status_code == 200
     assert unconf.json()["initiated"] is False
     assert unconf.json()["status"] == "unconfigured"
+    assert unconf.json()["max_duration_seconds"] == 300
+
+    # 2. Consent enforcement
+    no_consent = client.post(
+        "/api/v1/public/call-me",
+        json={"phone_number": "0977123456", "consent_granted": False},
+    )
+    assert no_consent.status_code == 400
+
+    # 3. Per-IP anti-fraud rate limit (2/minute) blocks 3rd call immediately
+    rate_limited = client.post(
+        "/api/v1/public/call-me",
+        json={"phone_number": "0977123456", "consent_granted": True},
+    )
+    assert rate_limited.status_code == 429
+
+    # Reset IP limiter and verify invalid phone + per-destination hourly cap
+    limiter._storage.reset()
+    bad_phone = client.post(
+        "/api/v1/public/call-me",
+        json={"phone_number": "invalid-number", "consent_granted": True},
+    )
+    assert bad_phone.status_code == 400
+
+    with test_db() as db:
+        conv = Conversation(channel="twilio_voice", status="active")
+        db.add(conv)
+        db.flush()
+        for idx in range(2):
+            db.add(
+                Call(
+                    conversation_id=conv.id,
+                    twilio_call_sid=f"CAcap{idx}",
+                    from_number_masked="+260***3456",
+                    direction="outbound",
+                    status="completed",
+                    started_at=datetime.now(timezone.utc),
+                )
+            )
+        db.commit()
+
+    phone_capped = client.post(
+        "/api/v1/public/call-me",
+        json={"phone_number": "+260977123456", "consent_granted": True},
+    )
+    assert phone_capped.status_code == 429
 
     # Multi-provider configuration check (OpenAI, Gemini, Anthropic)
     for prov in ("openai", "gemini", "anthropic"):

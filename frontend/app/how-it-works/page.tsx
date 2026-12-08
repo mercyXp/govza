@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, MessageSquare, PhoneCall, Smartphone } from "lucide-react";
 import { Footer } from "@/components/Footer";
@@ -9,9 +9,17 @@ import { apiFetch } from "@/lib/api";
 
 export default function HowItWorksPage() {
   const [phone, setPhone] = useState("");
+  const [passcode, setPasscode] = useState("");
+  const [passcodeRequired, setPasscodeRequired] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resultMsg, setResultMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ outbound_passcode_required?: boolean }>("/api/v1/public/status")
+      .then((s) => setPasscodeRequired(Boolean(s.outbound_passcode_required)))
+      .catch(() => undefined);
+  }, []);
 
   async function handleCallMe(e: React.FormEvent) {
     e.preventDefault();
@@ -24,7 +32,11 @@ export default function HowItWorksPage() {
         message: string;
       }>("/api/v1/public/call-me", {
         method: "POST",
-        body: JSON.stringify({ phone_number: phone, consent_granted: consent }),
+        body: JSON.stringify({
+          phone_number: phone,
+          consent_granted: consent,
+          passcode: passcode || undefined,
+        }),
       });
       setResultMsg({ ok: res.initiated, text: res.message });
     } catch (err) {
@@ -61,7 +73,7 @@ export default function HowItWorksPage() {
               </h2>
               <p className="mt-1.5 text-sm text-slate-600">
                 Enter your phone number (e.g. +260977123456 or +14155551234) and consent to receive
-                a live Twilio Conversation Relay call from GovZa.
+                a live Twilio Conversation Relay call from GovZa (capped at 5 minutes per demo call).
               </p>
             </div>
 
@@ -74,6 +86,16 @@ export default function HowItWorksPage() {
                 placeholder="+260977123456 or +1..."
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
               />
+              {passcodeRequired && (
+                <input
+                  type="password"
+                  required
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  placeholder="Demo passcode (provided to judges)"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              )}
               <label className="flex items-start gap-2 text-xs text-slate-600">
                 <input
                   type="checkbox"

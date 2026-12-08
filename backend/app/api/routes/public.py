@@ -1,12 +1,15 @@
 """Public endpoints for the GovZa Voice website (no secrets or PII exposed)."""
 
 import logging
+import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
+from app.core.rate_limit import limiter
 from app.core.security import mask_phone_number, normalize_phone_number
 from app.db.session import get_db
 from app.models import Call, CallerProfile, Conversation, GovernmentService, Institution
@@ -24,6 +27,8 @@ async def public_status():
         "app_name": settings.app_name,
         "voice_line_configured": settings.twilio_voice_configured,
         "phone_number": settings.twilio_phone_number if settings.twilio_voice_configured else None,
+        "outbound_passcode_required": bool(settings.demo_call_passcode),
+        "outbound_call_time_limit_seconds": settings.outbound_demo_max_seconds,
         "supported_languages": ["English"],
         "planned_languages": ["Bemba", "Nyanja", "Tonga", "Lozi"],
         "disclaimer": (
@@ -197,6 +202,7 @@ async def get_public_service(slug: str, db: Session = Depends(get_db)):
 
 
 @router.post("/call-me")
+@limiter.limit("2/minute;5/hour")
 async def trigger_outbound_demo_call(
     payload: OutboundCallRequest,
     request: Request,
@@ -204,9 +210,18 @@ async def trigger_outbound_demo_call(
 ):
     """
     Hosted outbound call trigger for judges and callers.
-    Validates consent and phone number, then initiates a real Twilio Voice call connected
-    to Conversation Relay when Twilio credentials and public webhook base URL are configured.
+    Protected by per-IP rate limits (2/min, 5/hr), per-destination cooldown, optional passcode,
+    explicit consent, and a 5-minute (300s) Twilio call duration cap.
     """
+    settings = get_settings()
+    if settings.demo_call_passcode:
+        candidate = (payload.passcode or "").strip()
+        if not candidate or not secrets.compare_digest(candidate, settings.demo_call_passcode):
+            raise HTTPException(
+                status_code=403,
+                detail="Valid demo passcode is required to initiate an outbound call.",
+            )
+
     if not payload.consent_granted:
         raise HTTPException(
             status_code=400,
@@ -220,11 +235,30 @@ async def trigger_outbound_demo_call(
             detail="Invalid phone number. Please enter a valid E.164 or Zambian (+260) phone number.",
         )
 
-    settings = get_settings()
+    # Anti-fraud per-destination hourly cap
+    masked = mask_phone_number(normalized)
+    one_hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+    recent_to_number = (
+        db.scalar(
+            select(func.count(Call.id)).where(
+                Call.direction == "outbound",
+                Call.from_number_masked == masked,
+                Call.started_at >= one_hour_ago,
+            )
+        )
+        or 0
+    )
+    if recent_to_number >= settings.outbound_demo_per_phone_hourly_limit:
+        raise HTTPException(
+            status_code=429,
+            detail="Hourly outbound demo call limit reached for this phone number. Please try again later.",
+        )
+
     if not settings.twilio_voice_configured:
         return {
             "initiated": False,
             "status": "unconfigured",
+            "max_duration_seconds": settings.outbound_demo_max_seconds,
             "message": (
                 "Twilio Voice credentials are not configured yet in this environment. "
                 "Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, and "
@@ -245,12 +279,12 @@ async def trigger_outbound_demo_call(
             from_=settings.twilio_phone_number,
             url=incoming_url,
             method="POST",
+            time_limit=settings.outbound_demo_max_seconds,
             status_callback=status_url,
             status_callback_event=["initiated", "ringing", "answered", "completed"],
             status_callback_method="POST",
         )
 
-        masked = mask_phone_number(normalized)
         caller = db.scalar(select(CallerProfile).where(CallerProfile.phone_e164 == normalized))
         if not caller:
             caller = CallerProfile(phone_e164=normalized, masked_phone=masked)

@@ -145,6 +145,16 @@ class GovZaOrchestrator:
             )
 
             agent_cfg = _get_agent_settings(db)
+            max_turns = int(agent_cfg.get("max_turns") or 30)
+            if conversation.turn_count >= max_turns:
+                reply = (
+                    "We have reached the maximum length for this single call session. "
+                    "Please check your SMS checklist or call back anytime if you need more help. Goodbye!"
+                )
+                return self._save_assistant_reply(
+                    db, conversation, reply, citations, [], should_end_call=True, used_llm=False
+                )
+
             llm = self.llm or LLMProvider(
                 provider=agent_cfg.get("ai_provider"),
                 model=agent_cfg.get("ai_model"),

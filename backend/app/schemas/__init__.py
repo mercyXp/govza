@@ -227,4 +227,5 @@ class AgentSettingsUpdate(BaseModel):
 class OutboundCallRequest(BaseModel):
     phone_number: str = Field(min_length=7, max_length=32)
     consent_granted: bool = False
+    passcode: Optional[str] = Field(default=None, max_length=64)
 

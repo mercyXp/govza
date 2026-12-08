@@ -89,6 +89,10 @@ class Settings(BaseSettings):
         "What would you like help with today?"
     )
     agent_max_turns: int = 30
+    outbound_demo_max_seconds: int = 300
+    outbound_demo_rate_limit: str = "2/minute;5/hour"
+    outbound_demo_per_phone_hourly_limit: int = 2
+    demo_call_passcode: str = ""
     data_retention_days: int = 90
 
     @property
