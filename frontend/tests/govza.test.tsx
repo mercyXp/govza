@@ -47,9 +47,9 @@ describe("GovZa Voice Frontend", () => {
       expect(screen.getByRole("link", { name: /Call Now/i })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: /Explore Services/i })).toBeInTheDocument();
       expect(screen.getAllByRole("link", { name: /Admin Dashboard/i }).length).toBeGreaterThan(0);
-      expect(screen.getByText(/Speak Naturally/i)).toBeInTheDocument();
-      expect(screen.getByText(/Get Instant Help/i)).toBeInTheDocument();
-      expect(screen.getByText(/Access Services/i)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /Speak Naturally/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /Get Instant Help/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /Access Services/i })).toBeInTheDocument();
     });
     expect(screen.queryByText(/Smarter, Connected Zambia/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Sign In$/i })).not.toBeInTheDocument();
