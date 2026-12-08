@@ -19,6 +19,9 @@ This guide follows the official Twilio ConversationRelay documentation (`https:/
    - **A call comes in**: Webhook
      - URL: `https://<your-backend>/api/v1/twilio/voice/incoming`
      - HTTP Method: `POST`
+   - **Primary handler fails**:
+     - Option A (Backend route): Webhook → `https://<your-backend>/api/v1/twilio/voice/fallback` (`POST`)
+     - Option B (Independent redundancy if Render is offline): TwiML Bin hosted inside Twilio returning a graceful `<Say>` + `<Hangup/>`
    - **Call status changes**: Webhook
      - URL: `https://<your-backend>/api/v1/twilio/voice/status`
      - HTTP Method: `POST`
@@ -27,8 +30,10 @@ This guide follows the official Twilio ConversationRelay documentation (`https:/
 ## 3. Configure SMS (Programmable Messaging)
 
 1. Either use your Twilio Phone Number (`TWILIO_PHONE_NUMBER`) or create a **Messaging Service** (`TWILIO_MESSAGING_SERVICE_SID`).
-2. Ensure **Geo Permissions** in Twilio Messaging Settings enable **Zambia (+260)** if sending SMS checklists to Zambian numbers.
-3. GovZa automatically passes `status_callback=https://<your-backend>/api/v1/twilio/sms/status` on outbound SMS messages so delivery receipts (`queued`, `sent`, `delivered`, `failed`, `undelivered`) update in real time.
+2. Under **Messaging Service → Integration → Incoming Messages** (or Phone Number → Messaging → **A message comes in**):
+   - Replace Twilio's default demo URL with `https://<your-backend>/api/v1/twilio/sms/incoming` (`HTTP POST`), or select **Drop the message**.
+3. Ensure **Geo Permissions** in Twilio Messaging Settings enable **Zambia (+260)** and **US/Canada (+1)** (for international judges).
+4. GovZa automatically passes `status_callback=https://<your-backend>/api/v1/twilio/sms/status` on outbound SMS messages so delivery receipts (`queued`, `sent`, `delivered`, `failed`, `undelivered`) update in real time.
 
 ## 4. Conversation Relay Protocol Summary
 
