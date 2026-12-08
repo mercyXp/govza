@@ -23,6 +23,8 @@ from app.core.security import mask_phone_number, normalize_phone_number
 from app.db.session import SessionLocal, get_db
 from app.integrations.twilio.signature import (
     build_conversation_relay_twiml,
+    build_sms_reply_twiml,
+    build_voice_fallback_twiml,
     verify_twilio_request,
 )
 from app.models import (
@@ -375,6 +377,56 @@ async def twilio_connect_action(request: Request, db: Session = Depends(get_db))
         content='<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>',
         media_type="application/xml",
     )
+
+
+@router.post("/api/v1/twilio/voice/fallback")
+async def twilio_voice_fallback(request: Request, db: Session = Depends(get_db)):
+    """Twilio Primary Handler Fails fallback webhook returning graceful TwiML."""
+    form = await request.form()
+    params = {k: str(v) for k, v in form.items()}
+    if not await verify_twilio_request(request, params):
+        raise HTTPException(status_code=403, detail="Invalid Twilio signature.")
+
+    call_sid = params.get("CallSid")
+    error_code = params.get("ErrorCode")
+    error_url = params.get("ErrorUrl")
+    logger.error(
+        "Twilio voice fallback triggered: call_sid=%s error_code=%s error_url=%s",
+        call_sid,
+        error_code,
+        error_url,
+    )
+
+    if call_sid:
+        call = db.scalar(select(Call).where(Call.twilio_call_sid == call_sid))
+        if call:
+            call.status = "failed"
+            call.disconnect_reason = f"fallback_triggered:{error_code or 'unknown'}"
+            call.ended_at = call.ended_at or datetime.now(timezone.utc)
+            call.current_agent_state = "failed"
+            db.commit()
+
+    return Response(content=build_voice_fallback_twiml(), media_type="application/xml")
+
+
+@router.post("/api/v1/twilio/sms/incoming")
+async def twilio_sms_incoming(request: Request):
+    """Handle inbound SMS replies cleanly instead of leaving Twilio's default demo URL."""
+    form = await request.form()
+    params = {k: str(v) for k, v in form.items()}
+    if not await verify_twilio_request(request, params):
+        raise HTTPException(status_code=403, detail="Invalid Twilio signature.")
+
+    settings = get_settings()
+    body = (params.get("Body") or "").strip()
+    logger.info("Inbound SMS received (length=%s)", len(body))
+
+    reply_text = (
+        "GovZa Voice is a voice-first guidance assistant for PACRA & ZRA services in Zambia. "
+        f"Please call {settings.twilio_phone_number or 'our GovZa voice line'} for live guided help, "
+        "or visit our website for verified service details."
+    )
+    return Response(content=build_sms_reply_twiml(reply_text), media_type="application/xml")
 
 
 @router.post("/api/v1/twilio/sms/status")

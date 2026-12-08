@@ -140,3 +140,39 @@ def test_twilio_status_and_sms_callbacks(client, test_db):
     with test_db() as db:
         sms = db.scalar(select(SmsMessage).where(SmsMessage.twilio_message_sid == "SM123456"))
         assert sms.status == "delivered"
+
+
+def test_twilio_voice_fallback_and_incoming_sms(client, test_db):
+    call_sid = "CAfallback1234567890abcdef123456"
+    client.post(
+        "/api/v1/twilio/voice/incoming",
+        data={"CallSid": call_sid, "From": "+260977998877", "To": "+12722133898"},
+    )
+
+    fb = client.post(
+        "/api/v1/twilio/voice/fallback",
+        data={"CallSid": call_sid, "ErrorCode": "11200", "ErrorUrl": "https://govza.onrender.com/api/v1/twilio/voice/incoming"},
+    )
+    assert fb.status_code == 200
+    assert "application/xml" in fb.headers["content-type"]
+    root = ET.fromstring(fb.text)
+    assert root.tag == "Response"
+    assert root.find("Say") is not None
+    assert "temporarily unable" in root.find("Say").text.lower()
+    assert root.find("Hangup") is not None
+
+    with test_db() as db:
+        call = db.scalar(select(Call).where(Call.twilio_call_sid == call_sid))
+        assert call.status == "failed"
+        assert call.disconnect_reason == "fallback_triggered:11200"
+
+    sms_in = client.post(
+        "/api/v1/twilio/sms/incoming",
+        data={"From": "+260977998877", "Body": "Hello"},
+    )
+    assert sms_in.status_code == 200
+    assert "application/xml" in sms_in.headers["content-type"]
+    sms_root = ET.fromstring(sms_in.text)
+    assert sms_root.tag == "Response"
+    assert "GovZa Voice" in sms_root.find("Message").text
+

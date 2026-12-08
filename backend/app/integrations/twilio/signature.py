@@ -78,3 +78,28 @@ def build_conversation_relay_twiml(
         "  </Connect>\n"
         "</Response>"
     )
+
+
+def build_voice_fallback_twiml(message: Optional[str] = None) -> str:
+    """Return graceful TwiML when the primary voice handler fails."""
+    text = message or (
+        "We're sorry. GovZa is temporarily unable to process your request. "
+        "Please try again shortly. Thank you for calling GovZa."
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<Response>\n"
+        f"  <Say>{escape(text)}</Say>\n"
+        "  <Hangup/>\n"
+        "</Response>"
+    )
+
+
+def build_sms_reply_twiml(message: str) -> str:
+    """Return valid Messaging TwiML <Response><Message>...</Message></Response>."""
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<Response>\n"
+        f"  <Message>{escape(message)}</Message>\n"
+        "</Response>"
+    )
