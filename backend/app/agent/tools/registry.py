@@ -203,7 +203,17 @@ async def find_service(
         stmt = stmt.where(GovernmentService.category.ilike(f"%{service_category}%"))
 
     services = db.scalars(stmt).all()
-    q_words = {w.strip(".,?!").lower() for w in query.split() if len(w.strip(".,?!")) >= 2}
+    import re
+    _stop = {
+        "the", "and", "for", "with", "how", "do", "to", "in", "of", "at", "my",
+        "me", "is", "are", "can", "get", "what", "want", "need", "about", "on",
+        "zambia", "please", "actually", "changed", "mind", "right", "now", "from",
+    }
+    q_words = {
+        w for w in re.findall(r"[a-z0-9]{2,}", query.lower())
+        if w not in _stop
+    }
+    q_low = query.lower()
 
     scored = []
     for svc in services:
@@ -218,9 +228,9 @@ async def find_service(
                 svc.institution.name,
             ]
         ).lower()
-        hits = sum(1 for w in q_words if w in haystack)
+        hay_tokens = set(re.findall(r"[a-z0-9]{2,}", haystack))
+        hits = len(q_words & hay_tokens)
         # Boost direct key phrases
-        q_low = query.lower()
         if "limited" in q_low and "company" in svc.slug:
             hits += 4
         if "business name" in q_low and "business-name-registration" == svc.slug:
@@ -232,7 +242,7 @@ async def find_service(
         if "difference" in q_low and "vs" in svc.slug:
             hits += 4
 
-        if hits > 0:
+        if hits >= 2 or (hits == 1 and any(k in q_words for k in {"tpin", "pacra", "zra", "vat", "paye", "company", "incorporate", "incorporation", "tax"})):
             confidence = min(0.99, round(0.35 + hits * 0.12, 2))
             scored.append((confidence, svc))
 

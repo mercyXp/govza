@@ -680,6 +680,14 @@ class GovZaOrchestrator:
 
         top = matches[0]
         svc_slug = top["slug"]
+        if state.get("service_slug") != svc_slug:
+            _update_state(
+                awaiting_sms_consent=False,
+                awaiting_phone_confirmation=False,
+                awaiting_phone_number=False,
+                asked_proposed_name=False,
+                awaiting_proposed_name=False,
+            )
         _update_state(
             service_slug=svc_slug,
             service_id=top["service_id"],

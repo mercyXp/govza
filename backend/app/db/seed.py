@@ -397,7 +397,7 @@ def seed_pacra_and_zra(db: Session) -> None:
     db.add(biz_name)
     db.flush()
 
-    for idx, (title, desc) in enumerate(
+    for idx, (title, desc, _step) in enumerate(
         [
             ("Business Name Clearance", "Check that your desired trading name is unique and not misleading.", 1),
             ("Owner or Partner Identification", "Prepare NRC or Passport details for the sole proprietor or all partners.", 2),
@@ -419,7 +419,7 @@ def seed_pacra_and_zra(db: Session) -> None:
             )
         )
 
-    for idx, (doc_name, desc) in enumerate(
+    for idx, (doc_name, desc, _ord) in enumerate(
         [
             ("National Registration Card (NRC) or Passport", "Valid ID of sole proprietor or all partners.", 1),
             ("Completed BN Form III", "Application for Registration of a Business Name.", 2),
@@ -618,7 +618,7 @@ def seed_pacra_and_zra(db: Session) -> None:
     db.add(tax_reg)
     db.flush()
 
-    for idx, (title, desc) in enumerate(
+    for idx, (title, desc, _step) in enumerate(
         [
             ("Hold an Active TPIN", "Ensure your individual or business TPIN is active before adding tax obligations.", 1),
             ("Identify Applicable Tax Types", "Determine whether Turnover Tax, Income Tax, PAYE (if employing staff), or VAT applies.", 2),

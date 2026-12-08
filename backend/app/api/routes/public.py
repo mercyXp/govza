@@ -70,7 +70,7 @@ async def list_public_services(
     if category:
         stmt = stmt.where(GovernmentService.category.ilike(f"%{category}%"))
 
-    services = db.scalars(stmt.order_by(GovernmentService.name)).all()
+    services = db.scalars(stmt.order_by(GovernmentService.name)).unique().all()
     if q:
         ql = q.lower()
         services = [
