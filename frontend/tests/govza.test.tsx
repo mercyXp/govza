@@ -57,6 +57,8 @@ describe("GovZa Voice Frontend", () => {
       expect(
         screen.getByText(/Access government and public services in an instant/i)
       ).toBeInTheDocument();
+      expect(screen.getByText(/Subscribe to Updates/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/Not yet implemented/i)).toBeInTheDocument();
     });
     expect(screen.queryByText(/Smarter, Connected Zambia/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Sign In$/i })).not.toBeInTheDocument();
